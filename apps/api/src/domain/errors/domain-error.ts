@@ -15,7 +15,11 @@ export type ValidationError =
   | 'INVALID_PRODUCT_NAME'
   | 'INVALID_STOCK'
   | 'INVALID_FULL_NAME'
-  | 'INVALID_PHONE';
+  | 'INVALID_PHONE'
+  | 'INVALID_ADDRESS_LINE'
+  | 'INVALID_CITY'
+  | 'INVALID_REGION'
+  | 'INVALID_POSTAL_CODE';
 
 /** El recurso solicitado no existe. */
 export type NotFoundError =
