@@ -110,6 +110,14 @@ describe('CreateTransactionUseCase', () => {
       expect(unwrap(await deliveries.findByTransactionId(KEY)).status).toBe('ASSIGNED');
     });
 
+    it('gives the delivery the same id as its transaction', async () => {
+      const { useCase, deliveries } = setup();
+
+      unwrap(await useCase.execute(validInput()));
+
+      expect(unwrap(await deliveries.findById(KEY)).transactionId).toBe(KEY);
+    });
+
     it('keeps the transaction PENDING with the provider id when the charge is in progress', async () => {
       const { useCase, products, deliveries, transactions } = setup({
         charge: ok({ status: 'PENDING', providerTransactionId: 'p-1' }),
