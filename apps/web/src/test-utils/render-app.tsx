@@ -4,13 +4,21 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { makeStore, type ThunkExtra } from '../app/store';
 import { routes } from '../app/routes';
 import type { CheckoutApi } from '../shared/api/checkout-api';
+import type { PaymentProviderApi } from '../shared/api/payment-provider-api';
 
 /**
  * Renderiza la app completa (store real + rutas reales) en una URL dada.
  * La API se reemplaza por un mock: los tests de componentes nunca usan red.
  */
-export const renderApp = (url = '/', api: Partial<CheckoutApi> = {}) => {
-  const extra: ThunkExtra = { api: api as CheckoutApi };
+export const renderApp = (
+  url = '/',
+  api: Partial<CheckoutApi> = {},
+  paymentProvider: Partial<PaymentProviderApi> = {},
+) => {
+  const extra: ThunkExtra = {
+    api: api as CheckoutApi,
+    paymentProvider: paymentProvider as PaymentProviderApi,
+  };
   const store = makeStore(extra);
   const router = createMemoryRouter(routes, { initialEntries: [url] });
   const view = render(

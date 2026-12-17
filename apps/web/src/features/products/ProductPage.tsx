@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import { formatMoney } from '../../shared/format/money';
 import { ErrorState } from '../../shared/ui/ErrorState';
+import { CardDeliveryModal } from '../checkout/CardDeliveryModal';
 import { checkoutStarted } from '../checkout/checkout.slice';
 import styles from './ProductPage.module.css';
 import {
@@ -23,6 +24,9 @@ export function ProductPage() {
   const status = useAppSelector((state) => selectProductDetailStatus(state, productId));
   const error = useAppSelector((state) => selectProductDetailError(state, productId));
   const [quantity, setQuantity] = useState(1);
+  const checkout = useAppSelector((state) => state.checkout);
+  // El modal se muestra mientras el checkout de ESTE producto está en el paso de pago.
+  const paymentOpen = checkout.step === 'payment' && checkout.productId === productId;
 
   // Siempre se pide fresco: al volver de un pago el stock debe verse actualizado.
   useEffect(() => {
@@ -117,6 +121,7 @@ export function ProductPage() {
           </button>
         </div>
       </div>
+      {paymentOpen && <CardDeliveryModal />}
     </article>
   );
 }
