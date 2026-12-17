@@ -1,5 +1,9 @@
 import { Customer, type CustomerInput } from '../domain/entities/customer';
+import { Delivery } from '../domain/entities/delivery';
 import { Product, type ProductProps } from '../domain/entities/product';
+import { type CreatePendingInput, Transaction } from '../domain/entities/transaction';
+import { FeeCalculator } from '../domain/services/fee-calculator';
+import { DeliveryAddress } from '../domain/value-objects/delivery-address';
 import { Money } from '../domain/value-objects/money';
 import { Quantity } from '../domain/value-objects/quantity';
 import { unwrap } from './unwrap';
@@ -41,3 +45,44 @@ export const aCustomer = (overrides: Partial<CustomerInput> = {}): Customer =>
       ...overrides,
     }),
   );
+
+/** Tarifas usadas en los tests: base 3.000 COP y envío 10.000 COP (en centavos). */
+export const testFeeCalculator = new FeeCalculator({
+  baseFee: money(300_000),
+  deliveryFee: money(1_000_000),
+});
+
+export const aPendingTransaction = (overrides: Partial<CreatePendingInput> = {}): Transaction => {
+  const units = overrides.quantity ?? quantity(1);
+  return Transaction.createPending({
+    id: 'transaction-1',
+    reference: 'transaction-1',
+    productId: 'product-1',
+    customerId: 'customer-1',
+    quantity: units,
+    amounts: testFeeCalculator.quote(money(25_000_000), units),
+    now: FIXED_NOW,
+    ...overrides,
+  });
+};
+
+export const anAddress = (): DeliveryAddress =>
+  unwrap(
+    DeliveryAddress.create({
+      addressLine: 'Calle 10 # 20-30',
+      city: 'Bogotá',
+      region: 'Bogotá D.C.',
+      postalCode: '110111',
+    }),
+  );
+
+export const aPendingDelivery = (
+  overrides: { id?: string; transaction?: Transaction; customer?: Customer } = {},
+): Delivery =>
+  Delivery.createPending({
+    id: overrides.id ?? 'delivery-1',
+    transaction: overrides.transaction ?? aPendingTransaction(),
+    customer: overrides.customer ?? aCustomer(),
+    address: anAddress(),
+    now: FIXED_NOW,
+  });
