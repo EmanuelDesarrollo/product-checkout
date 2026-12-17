@@ -132,7 +132,9 @@ export class CreateTransactionUseCase {
     }
 
     const delivery = Delivery.createPending({
-      id: this.idGenerator.generate(),
+      // Relación 1:1: la entrega comparte el id de su transacción. Así el front conoce
+      // el id de la entrega sin consultas extra (GET /deliveries/:id con el mismo id).
+      id: transaction.id,
       transaction,
       customer: customer.value,
       address,
