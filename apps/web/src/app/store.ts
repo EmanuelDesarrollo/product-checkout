@@ -10,18 +10,29 @@ import {
   REHYDRATE,
 } from 'redux-persist';
 import autoMergeLevel1 from 'redux-persist/lib/stateReconciler/autoMergeLevel1';
-import storage from 'redux-persist/lib/storage';
 import {
   checkoutReducer,
   type CheckoutState,
   PERSISTED_CHECKOUT_FIELDS,
 } from '../features/checkout/checkout.slice';
+import { productsReducer } from '../features/products/products.slice';
 import { type CheckoutApi, checkoutApi } from '../shared/api/checkout-api';
 
 /**
  * Solo el slice checkout se persiste, y solo los campos de la lista blanca:
  * el token de la tarjeta nunca llega a localStorage.
  */
+/**
+ * Almacenamiento de redux-persist sobre localStorage. Se escribe aquí en vez de usar
+ * 'redux-persist/lib/storage' porque ese módulo es CommonJS y Vite lo importa como
+ * { default } en el navegador (storage.getItem no existiría).
+ */
+export const localStorageAdapter = {
+  getItem: (key: string) => Promise.resolve(window.localStorage.getItem(key)),
+  setItem: (key: string, value: string) => Promise.resolve(window.localStorage.setItem(key, value)),
+  removeItem: (key: string) => Promise.resolve(window.localStorage.removeItem(key)),
+};
+
 const persistedFields: readonly string[] = PERSISTED_CHECKOUT_FIELDS;
 
 /**
@@ -44,13 +55,15 @@ const reconcileWhitelisted = (
 export const checkoutPersistConfig = {
   key: 'checkout',
   version: 1,
-  storage,
+  storage: localStorageAdapter,
   whitelist: [...PERSISTED_CHECKOUT_FIELDS],
   stateReconciler: reconcileWhitelisted,
 };
 
 export const rootReducer = combineReducers({
   checkout: persistReducer(checkoutPersistConfig, checkoutReducer),
+  // Sin persistencia: el catálogo y el stock siempre se piden frescos a la API.
+  products: productsReducer,
 });
 
 /** Dependencias que reciben los thunks (createAsyncThunk) como extra: en tests se usa un mock. */

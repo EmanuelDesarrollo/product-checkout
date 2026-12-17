@@ -1,7 +1,122 @@
-import { useParams } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router';
+import { useAppDispatch, useAppSelector } from '../../app/hooks';
+import { formatMoney } from '../../shared/format/money';
+import { ErrorState } from '../../shared/ui/ErrorState';
+import { checkoutStarted } from '../checkout/checkout.slice';
+import styles from './ProductPage.module.css';
+import {
+  fetchProduct,
+  selectProductById,
+  selectProductDetailError,
+  selectProductDetailStatus,
+} from './products.slice';
 
-/** Detalle del producto. Placeholder: se implementa en la tarea 8 (feat/web-product-page). */
+/** Tope de unidades por compra: el mismo que valida el backend. */
+export const MAX_QUANTITY_PER_PURCHASE = 10;
+
+/** Detalle del producto: precio, stock, cantidad y el botón para empezar el pago. */
 export function ProductPage() {
-  const { productId } = useParams();
-  return <h1 data-product-id={productId}>Producto</h1>;
+  const { productId = '' } = useParams();
+  const dispatch = useAppDispatch();
+  const product = useAppSelector((state) => selectProductById(state, productId));
+  const status = useAppSelector((state) => selectProductDetailStatus(state, productId));
+  const error = useAppSelector((state) => selectProductDetailError(state, productId));
+  const [quantity, setQuantity] = useState(1);
+
+  // Siempre se pide fresco: al volver de un pago el stock debe verse actualizado.
+  useEffect(() => {
+    void dispatch(fetchProduct(productId));
+  }, [dispatch, productId]);
+
+  if (!product) {
+    if (status === 'failed') {
+      const notFound = error?.code === 'PRODUCT_NOT_FOUND';
+      return (
+        <section className={styles.page}>
+          <ErrorState
+            error={error}
+            onRetry={notFound ? undefined : () => void dispatch(fetchProduct(productId))}
+          />
+          <Link to="/" className={styles.back}>
+            Volver a los productos
+          </Link>
+        </section>
+      );
+    }
+    return (
+      <p role="status" className={styles.muted}>
+        Cargando producto…
+      </p>
+    );
+  }
+
+  const maxQuantity = Math.min(product.stock, MAX_QUANTITY_PER_PURCHASE);
+  // Si el stock bajó por debajo de lo elegido, se ajusta la cantidad mostrada.
+  const selected = Math.min(quantity, Math.max(maxQuantity, 1));
+  const soldOut = product.stock <= 0;
+
+  const startCheckout = () => {
+    dispatch(checkoutStarted({ productId: product.id, quantity: selected }));
+  };
+
+  return (
+    <article className={styles.page} aria-labelledby="product-title">
+      <Link to="/" className={styles.back}>
+        ← Productos
+      </Link>
+
+      <div className={styles.layout}>
+        <img
+          src={product.imageUrl}
+          alt={product.name}
+          width={600}
+          height={600}
+          className={styles.image}
+          // Imagen principal de la pantalla: se carga de inmediato.
+          fetchPriority="high"
+        />
+
+        <div className={styles.info}>
+          <h1 id="product-title" className={styles.name}>
+            {product.name}
+          </h1>
+          <p className={styles.price}>{formatMoney(product.priceInCents, product.currency)}</p>
+          <p className={soldOut ? styles.soldOut : styles.stock} aria-live="polite">
+            {soldOut ? 'Agotado' : `${product.stock} unidades disponibles`}
+          </p>
+          <p className={styles.description}>{product.description}</p>
+
+          {!soldOut && (
+            <div className={styles.quantity}>
+              <span id="quantity-label">Cantidad</span>
+              <div className={styles.stepper} role="group" aria-labelledby="quantity-label">
+                <button
+                  type="button"
+                  aria-label="Quitar una unidad"
+                  disabled={selected <= 1}
+                  onClick={() => setQuantity(selected - 1)}
+                >
+                  −
+                </button>
+                <output aria-live="polite">{selected}</output>
+                <button
+                  type="button"
+                  aria-label="Agregar una unidad"
+                  disabled={selected >= maxQuantity}
+                  onClick={() => setQuantity(selected + 1)}
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          )}
+
+          <button type="button" className={styles.pay} disabled={soldOut} onClick={startCheckout}>
+            Pagar con tarjeta de crédito
+          </button>
+        </div>
+      </div>
+    </article>
+  );
 }

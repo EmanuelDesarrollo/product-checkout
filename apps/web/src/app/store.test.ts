@@ -4,7 +4,7 @@ import {
   initialCheckoutState,
   PERSISTED_CHECKOUT_FIELDS,
 } from '../features/checkout/checkout.slice';
-import { makeStore } from './store';
+import { localStorageAdapter, makeStore } from './store';
 import type { CheckoutApi } from '../shared/api/checkout-api';
 
 const PERSIST_KEY = 'persist:checkout';
@@ -71,5 +71,13 @@ describe('store', () => {
       quantity: 3,
       cardToken: null,
     });
+  });
+
+  it('reads, writes and removes through localStorage', async () => {
+    await localStorageAdapter.setItem('k', 'v');
+    await expect(localStorageAdapter.getItem('k')).resolves.toBe('v');
+
+    await localStorageAdapter.removeItem('k');
+    await expect(localStorageAdapter.getItem('k')).resolves.toBeNull();
   });
 });
