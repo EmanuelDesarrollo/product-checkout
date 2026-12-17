@@ -20,11 +20,20 @@ module.exports = {
     ],
   },
   moduleNameMapper: {
+    // import.meta.env (Vite) no existe en CommonJS: en tests se usa un stub de la config.
+    '(^|/)config/env$': '<rootDir>/test/env-stub.cjs',
     '\\.module\\.css$': 'identity-obj-proxy',
     '\\.css$': '<rootDir>/test/style-stub.cjs',
     '\\.(webp|png|jpg|svg)$': '<rootDir>/test/file-stub.cjs',
   },
-  collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/main.tsx', '!src/**/index.ts', '!src/**/*.d.ts'],
+  collectCoverageFrom: [
+    'src/**/*.{ts,tsx}',
+    '!src/main.tsx',
+    '!src/**/index.ts',
+    '!src/**/*.d.ts',
+    // Solo lee import.meta.env (config); en tests se reemplaza por un stub.
+    '!src/shared/config/env.ts',
+  ],
   coverageDirectory: 'coverage',
   coverageReporters: ['text', 'lcov', 'json-summary'],
   coverageThreshold: {
