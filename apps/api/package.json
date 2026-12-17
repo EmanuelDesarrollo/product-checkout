@@ -9,9 +9,13 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "jest",
     "test:watch": "jest --watch",
-    "test:cov": "jest --coverage"
+    "test:cov": "jest --coverage",
+    "seed": "nest build && node dist/scripts/seed.js"
   },
   "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1192.0",
+    "@aws-sdk/client-ssm": "^3.1192.0",
+    "@aws-sdk/lib-dynamodb": "^3.1192.0",
     "@nestjs/common": "^11",
     "@nestjs/core": "^11",
     "@nestjs/platform-express": "^11",
@@ -21,6 +25,7 @@
   "devDependencies": {
     "@nestjs/cli": "^11",
     "@nestjs/schematics": "^11",
-    "@nestjs/testing": "^11"
+    "@nestjs/testing": "^11",
+    "aws-sdk-client-mock": "^4.1.0"
   }
 }
