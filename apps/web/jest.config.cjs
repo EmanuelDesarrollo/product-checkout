@@ -5,7 +5,7 @@ module.exports = {
   testEnvironment: 'jsdom',
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   transform: {
-    // Jest runs on CommonJS, so the test build overrides the bundler-oriented module settings.
+    // Jest corre en CommonJS, así que en tests se sobrescriben los ajustes de módulos pensados para Vite.
     '^.+\\.tsx?$': [
       'ts-jest',
       {
