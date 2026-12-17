@@ -1,12 +1,7 @@
-import { fail, type Result } from '../../shared/result';
+import { fail } from '../../shared/result';
 import { Money } from './money';
 import { Quantity } from './quantity';
-
-// Helper de test: desenvuelve un Result exitoso o hace fallar el test.
-const unwrap = <T>(result: Result<T, unknown>): T => {
-  if (!result.ok) throw new Error(`unexpected failure: ${String(result.error)}`);
-  return result.value;
-};
+import { unwrap } from '../../testing/unwrap';
 
 describe('Money', () => {
   describe('fromCents', () => {
