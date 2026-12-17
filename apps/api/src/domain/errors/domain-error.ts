@@ -22,7 +22,7 @@ export type NotFoundError =
   'PRODUCT_NOT_FOUND' | 'TRANSACTION_NOT_FOUND' | 'CUSTOMER_NOT_FOUND' | 'DELIVERY_NOT_FOUND';
 
 /** La operación choca con el estado actual del sistema. */
-export type ConflictError = 'OUT_OF_STOCK' | 'DUPLICATED_REQUEST';
+export type ConflictError = 'OUT_OF_STOCK' | 'DUPLICATED_REQUEST' | 'INVALID_STATUS_TRANSITION';
 
 /**
  * Fallos inesperados de sistemas externos. Los adaptadores atrapan las
