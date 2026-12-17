@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
-  // Single .env at the monorepo root; Vite only exposes VITE_* variables to the bundle.
+  // Un único .env en la raíz del monorepo; Vite solo expone al bundle las variables VITE_*.
   envDir: '../../',
   server: { port: 5173 },
 });
