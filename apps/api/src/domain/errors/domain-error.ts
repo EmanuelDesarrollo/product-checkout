@@ -7,7 +7,8 @@
  */
 
 /** El dato recibido no cumple una regla del dominio. */
-export type ValidationError = 'INVALID_AMOUNT' | 'INVALID_QUANTITY';
+export type ValidationError =
+  'INVALID_AMOUNT' | 'INVALID_QUANTITY' | 'INVALID_EMAIL' | 'INVALID_TRANSACTION_STATUS';
 
 /** El recurso solicitado no existe. */
 export type NotFoundError =
