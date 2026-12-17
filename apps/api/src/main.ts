@@ -14,7 +14,7 @@ async function bootstrap(): Promise<void> {
   }
 
   const config = await getConfig();
-  const app = configureApp(await NestFactory.create(AppModule.forRoot(config)));
+  const app = configureApp(await NestFactory.create(AppModule.forRoot(config)), config);
   await app.listen(config.port);
 }
 

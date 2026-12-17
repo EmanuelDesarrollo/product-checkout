@@ -5,7 +5,11 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 import type { ValidationError } from 'class-validator';
+import helmet from 'helmet';
+import type { AppConfig } from '../../infrastructure/config/app-config';
+import { ApiExceptionFilter } from './api-exception.filter';
 import type { ApiErrorBody } from './result-to-http';
+import { setupSwagger } from './swagger';
 
 export const API_PREFIX = 'api/v1';
 
@@ -39,8 +43,22 @@ export const validationPipe = (): ValidationPipe =>
  * Configuración HTTP compartida por main.ts (local), lambda.ts y los tests,
  * para que los tres se comporten igual.
  */
-export const configureApp = <T extends INestApplication>(app: T): T => {
+export const configureApp = <T extends INestApplication>(
+  app: T,
+  { corsAllowedOrigins }: Pick<AppConfig, 'corsAllowedOrigins'>,
+): T => {
+  // Headers de seguridad (OWASP): HSTS, X-Content-Type-Options, X-Frame-Options, CSP, etc.
+  app.use(helmet());
+  // Solo los orígenes configurados (CloudFront en AWS, localhost en dev) pueden llamar la API.
+  app.enableCors({
+    origin: corsAllowedOrigins,
+    methods: ['GET', 'POST'],
+    allowedHeaders: ['Content-Type', 'Idempotency-Key'],
+    maxAge: 600,
+  });
   app.setGlobalPrefix(API_PREFIX);
   app.useGlobalPipes(validationPipe());
+  app.useGlobalFilters(new ApiExceptionFilter());
+  setupSwagger(app);
   return app;
 };

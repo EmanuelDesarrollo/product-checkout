@@ -30,6 +30,7 @@ import { unwrap } from './unwrap';
 export const testConfig = unwrap(
   parseConfig({
     NODE_ENV: 'test',
+    CORS_ALLOWED_ORIGINS: 'https://shop.test',
     PAYMENT_PROVIDER_BASE_URL: 'https://payment-provider.test/v1',
     PAYMENT_PROVIDER_PUBLIC_KEY: 'pub_test',
     PAYMENT_PROVIDER_PRIVATE_KEY: 'prv_test',
@@ -67,5 +68,5 @@ export const createTestApp = async (ports: TestAppPorts = {}): Promise<INestAppl
     .useValue(new FixedClock())
     .compile();
 
-  return configureApp(moduleRef.createNestApplication()).init();
+  return configureApp(moduleRef.createNestApplication(), testConfig).init();
 };
