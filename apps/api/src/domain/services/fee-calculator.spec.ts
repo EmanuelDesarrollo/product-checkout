@@ -1,13 +1,7 @@
-import type { Result } from '../../shared/result';
 import { Money } from '../value-objects/money';
 import { Quantity } from '../value-objects/quantity';
 import { FeeCalculator } from './fee-calculator';
-
-// Helper de test: desenvuelve un Result exitoso o hace fallar el test.
-const unwrap = <T>(result: Result<T, unknown>): T => {
-  if (!result.ok) throw new Error(`unexpected failure: ${String(result.error)}`);
-  return result.value;
-};
+import { unwrap } from '../../testing/unwrap';
 
 const cents = (value: number) => unwrap(Money.fromCents(value));
 const units = (value: number) => unwrap(Quantity.create(value));

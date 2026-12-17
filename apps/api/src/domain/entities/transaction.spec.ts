@@ -1,15 +1,10 @@
-import { fail, type Result } from '../../shared/result';
+import { fail } from '../../shared/result';
 import { FeeCalculator } from '../services/fee-calculator';
 import { Money } from '../value-objects/money';
 import { Quantity } from '../value-objects/quantity';
 import type { FinalTransactionStatus } from '../value-objects/transaction-status';
 import { type CreatePendingInput, Transaction } from './transaction';
-
-// Helper de test: desenvuelve un Result exitoso o hace fallar el test.
-const unwrap = <T>(result: Result<T, unknown>): T => {
-  if (!result.ok) throw new Error(`unexpected failure: ${String(result.error)}`);
-  return result.value;
-};
+import { unwrap } from '../../testing/unwrap';
 
 const CREATED_AT = new Date('2026-12-16T12:00:00.000Z');
 const LATER = new Date('2026-12-16T12:00:05.000Z');
