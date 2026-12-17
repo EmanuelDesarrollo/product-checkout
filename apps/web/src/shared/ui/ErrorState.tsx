@@ -6,6 +6,8 @@ const MESSAGE_BY_CODE: Record<string, string> = {
   NETWORK_ERROR: 'No pudimos conectar con el servidor. Revisa tu conexión.',
   TIMEOUT: 'El servidor tardó demasiado en responder.',
   PRODUCT_NOT_FOUND: 'Este producto no existe o ya no está disponible.',
+  INVALID_CARD_DATA: 'No pudimos validar la tarjeta. Revisa los datos e inténtalo de nuevo.',
+  PAYMENT_PROVIDER_ERROR: 'El proveedor de pagos no respondió. Inténtalo de nuevo.',
 };
 
 const DEFAULT_MESSAGE = 'Algo salió mal. Inténtalo de nuevo.';

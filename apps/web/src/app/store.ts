@@ -1,4 +1,9 @@
-import { combineReducers, configureStore } from '@reduxjs/toolkit';
+import {
+  combineReducers,
+  configureStore,
+  type ThunkAction,
+  type UnknownAction,
+} from '@reduxjs/toolkit';
 import {
   FLUSH,
   PAUSE,
@@ -17,6 +22,7 @@ import {
 } from '../features/checkout/checkout.slice';
 import { productsReducer } from '../features/products/products.slice';
 import { type CheckoutApi, checkoutApi } from '../shared/api/checkout-api';
+import { type PaymentProviderApi, paymentProviderApi } from '../shared/api/payment-provider-api';
 
 /**
  * Solo el slice checkout se persiste, y solo los campos de la lista blanca:
@@ -69,14 +75,18 @@ export const rootReducer = combineReducers({
 /** Dependencias que reciben los thunks (createAsyncThunk) como extra: en tests se usa un mock. */
 export interface ThunkExtra {
   api: CheckoutApi;
+  /** Solo tokenización con la llave pública: la tarjeta nunca va a nuestro backend. */
+  paymentProvider: PaymentProviderApi;
 }
 
-export const makeStore = (extra: ThunkExtra = { api: checkoutApi }) =>
+const defaultExtra: ThunkExtra = { api: checkoutApi, paymentProvider: paymentProviderApi };
+
+export const makeStore = (extra: Partial<ThunkExtra> = {}) =>
   configureStore({
     reducer: rootReducer,
     middleware: (getDefaultMiddleware) =>
       getDefaultMiddleware({
-        thunk: { extraArgument: extra },
+        thunk: { extraArgument: { ...defaultExtra, ...extra } },
         // Las acciones internas de redux-persist llevan funciones: no son serializables.
         serializableCheck: { ignoredActions: [FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER] },
       }),
@@ -85,6 +95,7 @@ export const makeStore = (extra: ThunkExtra = { api: checkoutApi }) =>
 export type AppStore = ReturnType<typeof makeStore>;
 export type RootState = ReturnType<typeof rootReducer>;
 export type AppDispatch = AppStore['dispatch'];
+export type AppThunk<R = void> = ThunkAction<R, RootState, ThunkExtra, UnknownAction>;
 
 export const store = makeStore();
 export const persistor = persistStore(store);
