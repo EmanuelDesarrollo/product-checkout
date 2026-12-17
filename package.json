@@ -1,0 +1,40 @@
+{
+  "name": "product-checkout",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Single-product checkout paid by credit card through an external payment provider",
+  "workspaces": [
+    "apps/*",
+    "infra"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,magenta \"yarn workspace api dev\" \"yarn workspace web dev\"",
+    "build": "yarn workspace api build && yarn workspace web build",
+    "test": "yarn workspace api test && yarn workspace web test",
+    "test:cov": "yarn workspace api test:cov && yarn workspace web test:cov",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "yarn workspace api typecheck && yarn workspace web typecheck",
+    "db:up": "docker compose up -d dynamodb",
+    "db:down": "docker compose down"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10",
+    "@types/jest": "^30",
+    "@types/node": "^22",
+    "concurrently": "^10.1.0",
+    "eslint": "^10",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "jest": "^30",
+    "prettier": "^3.10.3",
+    "ts-jest": "^29.4",
+    "typescript": "5.9.3",
+    "typescript-eslint": "^8.76.0"
+  }
+}
