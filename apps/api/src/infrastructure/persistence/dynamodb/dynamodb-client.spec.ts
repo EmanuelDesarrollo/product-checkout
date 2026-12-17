@@ -3,6 +3,7 @@ import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import {
   conditionFailedOnExistingItem,
   createDocumentClient,
+  createDynamoDbClient,
   isConditionalCheckFailed,
 } from './dynamodb-client';
 
@@ -19,6 +20,20 @@ describe('createDocumentClient', () => {
 
     expect(client).toBeInstanceOf(DynamoDBDocumentClient);
     await expect(client.config.region()).resolves.toBe('us-east-1');
+  });
+});
+
+describe('createDynamoDbClient', () => {
+  it('uses dummy credentials only against DynamoDB Local', async () => {
+    const local = createDynamoDbClient({ region: 'us-east-1', endpoint: 'http://localhost:8000' });
+
+    await expect(local.config.credentials()).resolves.toMatchObject({ accessKeyId: 'local' });
+  });
+
+  it('leaves credentials to the default AWS provider chain in the cloud', () => {
+    const cloud = createDynamoDbClient({ region: 'us-east-1' });
+
+    expect(cloud.config.endpoint).toBeUndefined();
   });
 });
 

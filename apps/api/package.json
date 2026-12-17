@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "jest",
     "test:watch": "jest --watch",
-    "test:cov": "jest --coverage"
+    "test:cov": "jest --coverage",
+    "seed": "nest build && node dist/scripts/seed.js"
   },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.1192.0",

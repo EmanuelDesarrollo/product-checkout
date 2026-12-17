@@ -8,14 +8,23 @@ export interface DynamoDbClientConfig {
 }
 
 /**
+ * Cliente base de DynamoDB. DynamoDB Local acepta cualquier credencial, pero el SDK
+ * exige alguna: con endpoint local se usan valores ficticios. En AWS se omiten y el
+ * SDK toma las credenciales del rol de la Lambda.
+ */
+export const createDynamoDbClient = ({ region, endpoint }: DynamoDbClientConfig): DynamoDBClient =>
+  new DynamoDBClient({
+    region,
+    endpoint,
+    ...(endpoint && { credentials: { accessKeyId: 'local', secretAccessKey: 'local' } }),
+  });
+
+/**
  * Crea el DocumentClient compartido por todos los repositorios. El DocumentClient
  * convierte objetos JS a atributos de DynamoDB y viceversa.
  */
-export const createDocumentClient = ({
-  region,
-  endpoint,
-}: DynamoDbClientConfig): DynamoDBDocumentClient =>
-  DynamoDBDocumentClient.from(new DynamoDBClient({ region, endpoint }), {
+export const createDocumentClient = (config: DynamoDbClientConfig): DynamoDBDocumentClient =>
+  DynamoDBDocumentClient.from(createDynamoDbClient(config), {
     // Los campos opcionales ausentes (p. ej. postalCode) no se escriben en el item.
     marshallOptions: { removeUndefinedValues: true },
   });

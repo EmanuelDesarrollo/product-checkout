@@ -25,6 +25,23 @@ export type RawEnv = Record<string, string | undefined>;
 export const DEFAULT_BASE_FEE_IN_CENTS = 300_000;
 export const DEFAULT_DELIVERY_FEE_IN_CENTS = 1_000_000;
 
+export type DatabaseConfig = Pick<AppConfig, 'awsRegion' | 'dynamodbEndpoint' | 'tables'>;
+
+/**
+ * Solo la parte de base de datos. Scripts como el seed la usan sin exigir
+ * las llaves del proveedor de pagos.
+ */
+export const parseDatabaseConfig = (env: RawEnv): DatabaseConfig => ({
+  awsRegion: env.AWS_REGION?.trim() || 'us-east-1',
+  dynamodbEndpoint: env.DYNAMODB_ENDPOINT?.trim() || undefined,
+  tables: {
+    products: env.PRODUCTS_TABLE?.trim() || 'products',
+    customers: env.CUSTOMERS_TABLE?.trim() || 'customers',
+    transactions: env.TRANSACTIONS_TABLE?.trim() || 'transactions',
+    deliveries: env.DELIVERIES_TABLE?.trim() || 'deliveries',
+  },
+});
+
 const NODE_ENVS = ['development', 'test', 'production'] as const;
 
 /**
@@ -64,8 +81,7 @@ export const parseConfig = (env: RawEnv): Result<AppConfig, string[]> => {
   const config: AppConfig = {
     nodeEnv: nodeEnv as AppConfig['nodeEnv'],
     port: nonNegativeInteger('PORT', 3000),
-    awsRegion: env.AWS_REGION?.trim() || 'us-east-1',
-    dynamodbEndpoint: env.DYNAMODB_ENDPOINT?.trim() || undefined,
+    ...parseDatabaseConfig(env),
     corsAllowedOrigins: (env.CORS_ALLOWED_ORIGINS ?? '')
       .split(',')
       .map((origin) => origin.trim())
@@ -76,12 +92,6 @@ export const parseConfig = (env: RawEnv): Result<AppConfig, string[]> => {
         'DELIVERY_FEE_IN_CENTS',
         DEFAULT_DELIVERY_FEE_IN_CENTS,
       ),
-    },
-    tables: {
-      products: env.PRODUCTS_TABLE?.trim() || 'products',
-      customers: env.CUSTOMERS_TABLE?.trim() || 'customers',
-      transactions: env.TRANSACTIONS_TABLE?.trim() || 'transactions',
-      deliveries: env.DELIVERIES_TABLE?.trim() || 'deliveries',
     },
     paymentProvider: {
       baseUrl: httpsUrl('PAYMENT_PROVIDER_BASE_URL'),
