@@ -87,8 +87,9 @@ export function ProductPage() {
           width={600}
           height={600}
           className={styles.image}
-          // Imagen principal de la pantalla: se carga de inmediato.
-          fetchPriority="high"
+          // Imagen principal de la pantalla: se carga de inmediato. React 18 no conoce la
+          // prop fetchPriority (llega en React 19), así que se pasa el atributo HTML tal cual.
+          {...{ fetchpriority: 'high' }}
         />
 
         <div className={styles.info}>

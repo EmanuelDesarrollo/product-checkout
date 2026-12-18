@@ -19,6 +19,7 @@ describe('ProductPage', () => {
     const image = screen.getByRole('img', { name: 'Audífonos inalámbricos' });
     expect(image).toHaveAttribute('width', '600');
     expect(image).not.toHaveAttribute('loading', 'lazy');
+    expect(image).toHaveAttribute('fetchpriority', 'high');
   });
 
   it('limits the quantity to the available stock', async () => {
