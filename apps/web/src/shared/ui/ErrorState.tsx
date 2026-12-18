@@ -8,6 +8,8 @@ const MESSAGE_BY_CODE: Record<string, string> = {
   PRODUCT_NOT_FOUND: 'Este producto no existe o ya no está disponible.',
   INVALID_CARD_DATA: 'No pudimos validar la tarjeta. Revisa los datos e inténtalo de nuevo.',
   PAYMENT_PROVIDER_ERROR: 'El proveedor de pagos no respondió. Inténtalo de nuevo.',
+  PAYMENT_PROVIDER_NOT_CONFIGURED: 'El pago con tarjeta no está disponible en este momento.',
+  OUT_OF_STOCK: 'Ya no hay unidades suficientes de este producto.',
 };
 
 const DEFAULT_MESSAGE = 'Algo salió mal. Inténtalo de nuevo.';

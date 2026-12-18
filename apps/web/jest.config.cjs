@@ -2,7 +2,7 @@
 module.exports = {
   rootDir: '.',
   roots: ['<rootDir>/src'],
-  testEnvironment: 'jsdom',
+  testEnvironment: '<rootDir>/test/jsdom-environment.cjs',
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   transform: {
     // Jest corre en CommonJS, así que en tests se sobrescriben los ajustes de módulos pensados para Vite.

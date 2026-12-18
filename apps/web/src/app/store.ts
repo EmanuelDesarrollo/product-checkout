@@ -14,7 +14,6 @@ import {
   REGISTER,
   REHYDRATE,
 } from 'redux-persist';
-import autoMergeLevel1 from 'redux-persist/lib/stateReconciler/autoMergeLevel1';
 import {
   checkoutReducer,
   type CheckoutState,
@@ -45,17 +44,26 @@ const persistedFields: readonly string[] = PERSISTED_CHECKOUT_FIELDS;
  * La whitelist solo filtra lo que se ESCRIBE. Al leer, este reconciliador descarta
  * cualquier campo fuera de la lista (p. ej. un cardToken puesto a mano en localStorage),
  * así el token nunca puede venir del almacenamiento.
+ *
+ * Hace la misma mezcla de primer nivel que autoMergeLevel1 de redux-persist, escrita aquí
+ * porque ese módulo es CommonJS y en el navegador (Vite) llega como { default } y no como
+ * función. Un campo que el reducer ya cambió antes de rehidratar se respeta.
  */
-const reconcileWhitelisted = (
-  inbound: Partial<CheckoutState>,
+export const reconcileWhitelisted = (
+  inbound: Partial<CheckoutState> | undefined,
   original: CheckoutState,
   reduced: CheckoutState,
-  config: { debug?: boolean },
 ): CheckoutState => {
-  const allowed = Object.fromEntries(
-    Object.entries(inbound).filter(([key]) => persistedFields.includes(key)),
-  ) as unknown as CheckoutState;
-  return autoMergeLevel1(allowed, original, reduced, config as never);
+  if (!inbound || typeof inbound !== 'object') return reduced;
+  const merged: Record<string, unknown> = { ...reduced };
+  const originalFields = original as unknown as Record<string, unknown>;
+  const reducedFields = reduced as unknown as Record<string, unknown>;
+  for (const [key, value] of Object.entries(inbound)) {
+    if (!persistedFields.includes(key)) continue;
+    if (reducedFields[key] !== originalFields[key]) continue;
+    merged[key] = value;
+  }
+  return merged as unknown as CheckoutState;
 };
 
 export const checkoutPersistConfig = {

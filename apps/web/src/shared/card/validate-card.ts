@@ -1,5 +1,5 @@
 import { detectBrand } from './detect-brand';
-import { onlyDigits } from './formatters';
+import { CARD_NUMBER_LENGTH, onlyDigits } from './formatters';
 import { isValidLuhn } from './luhn';
 
 export type CardField = 'number' | 'expiry' | 'cvc' | 'holder';
@@ -13,14 +13,15 @@ export interface CardInput {
   holder: string;
 }
 
-/** Número válido: 13–19 dígitos, Luhn correcto y marca aceptada (VISA o Mastercard). */
+/** Número válido: 16 dígitos, Luhn correcto y marca aceptada (VISA o Mastercard). */
 export const validateCardNumber = (value: string): string | undefined => {
   const digits = onlyDigits(value);
   if (digits.length === 0) return 'Ingresa el número de la tarjeta';
-  if (digits.length < 13 || digits.length > 19 || !isValidLuhn(digits)) {
+  // La marca va primero: a una Amex (15 dígitos) le sirve más saber que no se acepta.
+  if (!detectBrand(digits)) return 'Solo aceptamos tarjetas VISA o Mastercard';
+  if (digits.length !== CARD_NUMBER_LENGTH || !isValidLuhn(digits)) {
     return 'El número de la tarjeta no es válido';
   }
-  if (!detectBrand(digits)) return 'Solo aceptamos tarjetas VISA o Mastercard';
   return undefined;
 };
 

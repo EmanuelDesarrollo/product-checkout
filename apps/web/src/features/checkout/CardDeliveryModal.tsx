@@ -61,6 +61,7 @@ export function CardDeliveryModal() {
             label="Número de la tarjeta"
             inputMode="numeric"
             autoComplete="cc-number"
+            maxLength={19}
             placeholder="4242 4242 4242 4242"
             value={card.number}
             onChange={(e) => setCard({ ...card, number: formatCardNumber(e.target.value) })}
