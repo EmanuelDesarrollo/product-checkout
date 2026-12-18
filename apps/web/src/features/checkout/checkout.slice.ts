@@ -6,11 +6,17 @@ import type {
   DeliveryInput,
   PaymentConfig,
   Quote,
+  Transaction,
   TransactionStatus,
 } from '../../shared/api/types';
 import type { CardBrand } from '../../shared/card/detect-brand';
 import type { CardInput } from '../../shared/card/validate-card';
-import { fetchPaymentConfig, fetchQuote, payTransaction } from './checkout.thunks';
+import {
+  fetchPaymentConfig,
+  fetchQuote,
+  fetchTransaction,
+  payTransaction,
+} from './checkout.thunks';
 
 /** Pasos del flujo: producto → tarjeta y entrega → resumen → estado final. */
 export type CheckoutStep = 'product' | 'payment' | 'summary' | 'status';
@@ -48,6 +54,23 @@ const initialSummaryState: SummaryState = {
   payError: null,
 };
 
+/** Estado final del pago. Final = cualquiera distinto de PENDING. */
+export const isFinalStatus = (status: TransactionStatus | null): status is TransactionStatus =>
+  status !== null && status !== 'PENDING';
+
+/** Última respuesta de la transacción (no se persiste: al refrescar se vuelve a consultar). */
+export interface StatusCheckState {
+  transaction: Transaction | null;
+  requestStatus: RequestStatus;
+  error: ApiErrorPayload | null;
+}
+
+const initialStatusCheckState: StatusCheckState = {
+  transaction: null,
+  requestStatus: 'idle',
+  error: null,
+};
+
 /** Lo único de la tarjeta que se guarda: nunca el número, el CVC ni el vencimiento. */
 export interface CardSummary {
   brand: CardBrand;
@@ -69,6 +92,7 @@ export interface CheckoutState {
   transactionStatus: TransactionStatus | null;
   paymentDetails: PaymentDetailsSubmission;
   summary: SummaryState;
+  statusCheck: StatusCheckState;
 }
 
 /**
@@ -87,7 +111,7 @@ export const PERSISTED_CHECKOUT_FIELDS = [
   'transactionStatus',
 ] as const satisfies readonly Exclude<
   keyof CheckoutState,
-  'cardToken' | 'paymentDetails' | 'summary'
+  'cardToken' | 'paymentDetails' | 'summary' | 'statusCheck'
 >[];
 
 export const initialCheckoutState: CheckoutState = {
@@ -103,6 +127,7 @@ export const initialCheckoutState: CheckoutState = {
   transactionStatus: null,
   paymentDetails: { status: 'idle', error: null },
   summary: initialSummaryState,
+  statusCheck: initialStatusCheckState,
 };
 
 /** Slice del checkout (Flux: acción → reducer → store → vista). */
@@ -183,6 +208,11 @@ const checkoutSlice = createSlice({
         state.summary.payStatus = 'succeeded';
         state.transactionId = action.payload.id;
         state.transactionStatus = action.payload.status;
+        state.statusCheck = {
+          transaction: action.payload,
+          requestStatus: 'succeeded',
+          error: null,
+        };
         // El token es de un solo uso: ya se consumió.
         state.cardToken = null;
         state.step = 'status';
@@ -193,6 +223,22 @@ const checkoutSlice = createSlice({
         state.summary.payError = error;
         // Sin token (p. ej. tras recargar) hay que volver a ingresar la tarjeta.
         if (error.code === 'CARD_TOKEN_MISSING') state.step = 'payment';
+      })
+      .addCase(fetchTransaction.pending, (state) => {
+        state.statusCheck.requestStatus = 'loading';
+        state.statusCheck.error = null;
+      })
+      .addCase(fetchTransaction.fulfilled, (state, action) => {
+        state.statusCheck = {
+          transaction: action.payload,
+          requestStatus: 'succeeded',
+          error: null,
+        };
+        state.transactionStatus = action.payload.status;
+      })
+      .addCase(fetchTransaction.rejected, (state, action) => {
+        state.statusCheck.requestStatus = 'failed';
+        state.statusCheck.error = action.payload ?? toApiErrorPayload(action.error);
       });
   },
 });

@@ -3,7 +3,13 @@ import type { CheckoutApi } from '../../shared/api/checkout-api';
 import { ApiError } from '../../shared/api/http-client';
 import type { PaymentConfig, Quote, Transaction } from '../../shared/api/types';
 import { checkoutStarted, paymentDetailsSubmitted } from './checkout.slice';
-import { fetchPaymentConfig, fetchQuote, pay, payTransaction } from './checkout.thunks';
+import {
+  fetchPaymentConfig,
+  fetchQuote,
+  fetchTransaction,
+  pay,
+  payTransaction,
+} from './checkout.thunks';
 
 const QUOTE: Quote = {
   productId: 'p-1',
@@ -222,5 +228,48 @@ describe('pay', () => {
       cardToken: 'tok_1',
       summary: { payStatus: 'failed', payError: { status: 409, code: 'OUT_OF_STOCK' } },
     });
+  });
+});
+
+describe('fetchTransaction', () => {
+  it('asks the API for the checkout transaction and stores its status', async () => {
+    const approved = { ...TRANSACTION, status: 'APPROVED' } as Transaction;
+    const getTransaction = jest.fn().mockResolvedValue(approved);
+    const store = setup({ getTransaction });
+    store.dispatch(payTransaction.fulfilled(TRANSACTION, 'req-1', 'key-1'));
+
+    await store.dispatch(fetchTransaction());
+
+    expect(getTransaction).toHaveBeenCalledWith('tx-1');
+    expect(store.getState().checkout).toMatchObject({
+      transactionStatus: 'APPROVED',
+      statusCheck: { transaction: approved, requestStatus: 'succeeded', error: null },
+    });
+  });
+
+  it('fails without a transaction in the checkout', async () => {
+    const getTransaction = jest.fn();
+    const store = setup({ getTransaction });
+
+    const result = await store.dispatch(fetchTransaction());
+
+    expect(result.payload).toMatchObject({ code: 'TRANSACTION_NOT_FOUND' });
+    expect(getTransaction).not.toHaveBeenCalled();
+    expect(store.getState().checkout.statusCheck).toMatchObject({
+      requestStatus: 'failed',
+      error: { code: 'TRANSACTION_NOT_FOUND' },
+    });
+  });
+
+  it('keeps the last known status when the API fails', async () => {
+    const store = setup({
+      getTransaction: jest.fn().mockRejectedValue(new ApiError(0, 'NETWORK_ERROR', 'offline')),
+    });
+    store.dispatch(payTransaction.fulfilled(TRANSACTION, 'req-1', 'key-1'));
+
+    await store.dispatch(fetchTransaction());
+
+    expect(store.getState().checkout.transactionStatus).toBe('PENDING');
+    expect(store.getState().checkout.statusCheck.error).toMatchObject({ code: 'NETWORK_ERROR' });
   });
 });

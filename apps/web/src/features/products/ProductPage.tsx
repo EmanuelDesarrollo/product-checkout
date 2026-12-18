@@ -1,10 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, Navigate, useParams } from 'react-router';
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import { formatMoney } from '../../shared/format/money';
 import { ErrorState } from '../../shared/ui/ErrorState';
 import { CardDeliveryModal } from '../checkout/CardDeliveryModal';
-import { checkoutStarted, stepChanged } from '../checkout/checkout.slice';
+import { paths } from '../../app/routes';
+import {
+  checkoutReset,
+  checkoutStarted,
+  isFinalStatus,
+  stepChanged,
+} from '../checkout/checkout.slice';
 import { SummaryBackdrop } from '../checkout/SummaryBackdrop';
 import styles from './ProductPage.module.css';
 import {
@@ -38,10 +44,22 @@ export function ProductPage() {
     if (tokenLost) dispatch(stepChanged('payment'));
   }, [dispatch, tokenLost]);
 
+  // Al volver de la pantalla de estado: si el pago ya terminó, la compra se cierra y
+  // el próximo intento empieza limpio (con un Idempotency-Key nuevo). Si sigue en
+  // PENDING, se regresa al estado para no perder el seguimiento.
+  const atStatus = isThisCheckout && checkout.step === 'status';
+  const purchaseFinished = atStatus && isFinalStatus(checkout.transactionStatus);
+  const paymentInProgress = atStatus && !purchaseFinished && checkout.transactionId !== null;
+  useEffect(() => {
+    if (purchaseFinished) dispatch(checkoutReset());
+  }, [dispatch, purchaseFinished]);
+
   // Siempre se pide fresco: al volver de un pago el stock debe verse actualizado.
   useEffect(() => {
     void dispatch(fetchProduct(productId));
   }, [dispatch, productId]);
+
+  if (paymentInProgress) return <Navigate to={paths.checkoutStatus} replace />;
 
   if (!product) {
     if (status === 'failed') {

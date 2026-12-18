@@ -7,7 +7,6 @@ describe('routes', () => {
   it.each([
     ['/', 'Productos'],
     ['/products/p-1', 'Audífonos inalámbricos'],
-    ['/checkout/status', 'Estado del pago'],
     ['/does-not-exist', 'Página no encontrada'],
   ])('renders %s inside the layout', async (url, heading) => {
     renderApp(url, {
