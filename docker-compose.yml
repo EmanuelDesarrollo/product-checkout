@@ -20,3 +20,4 @@ services:
       AWS_SECRET_ACCESS_KEY: local
     depends_on:
       - dynamodb
+      

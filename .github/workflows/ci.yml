@@ -1,0 +1,55 @@
+# CI: en cada PR y push a develop/master valida formato, lint, tipos, tests y cobertura.
+# No usa AWS ni llaves del proveedor: los tests usan mocks y adaptadores en memoria.
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, master]
+  push:
+    branches: [develop, master]
+
+# Solo lectura del repo: el workflow no necesita más permisos.
+permissions:
+  contents: read
+
+# Un push nuevo a la misma rama cancela la corrida anterior.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+
+      - name: Instalar dependencias
+        run: yarn install --frozen-lockfile
+
+      - name: Formato (Prettier)
+        run: yarn format:check
+
+      - name: Lint (ESLint)
+        run: yarn lint
+
+      - name: Tipos (TypeScript)
+        run: |
+          yarn workspace api typecheck
+          yarn workspace web typecheck
+          yarn workspace infra typecheck
+
+      # coverageThreshold global de 80 en api y web: si no se cumple, el paso falla.
+      - name: Tests y cobertura de la API
+        run: yarn workspace api test:cov
+
+      - name: Tests y cobertura del front
+        run: yarn workspace web test:cov
+
+      - name: Tests de la infraestructura (CDK)
+        run: yarn workspace infra test
