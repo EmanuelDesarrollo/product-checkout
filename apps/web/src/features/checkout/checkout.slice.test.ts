@@ -9,6 +9,7 @@ import {
   checkoutReset,
   checkoutStarted,
   initialCheckoutState,
+  isFinalStatus,
   PERSISTED_CHECKOUT_FIELDS,
   stepChanged,
 } from './checkout.slice';
@@ -152,4 +153,14 @@ describe('paymentDetailsCancelled', () => {
       paymentDetails: { status: 'idle', error: null },
     });
   });
+});
+
+describe('isFinalStatus', () => {
+  it.each(['APPROVED', 'DECLINED', 'VOIDED', 'ERROR'] as const)('%s is final', (status) =>
+    expect(isFinalStatus(status)).toBe(true),
+  );
+
+  it.each(['PENDING', null] as const)('%p is not final', (status) =>
+    expect(isFinalStatus(status)).toBe(false),
+  );
 });

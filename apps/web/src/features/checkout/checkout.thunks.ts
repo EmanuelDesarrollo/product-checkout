@@ -69,3 +69,20 @@ export const payTransaction = createAppAsyncThunk(
 export const pay =
   (): AppThunk<ReturnType<ReturnType<typeof payTransaction>>> => (dispatch, getState) =>
     dispatch(payTransaction(getState().checkout.idempotencyKey ?? generateUuid()));
+
+/**
+ * Consulta el estado de la transacción del checkout. El backend sincroniza con el
+ * proveedor mientras esté PENDING, así que se llama en polling hasta un estado final.
+ */
+export const fetchTransaction = createAppAsyncThunk(
+  'checkout/fetchTransaction',
+  async (_: void, { getState, extra, rejectWithValue }) => {
+    const { transactionId } = getState().checkout;
+    try {
+      if (!transactionId) throw new ApiError(0, 'TRANSACTION_NOT_FOUND', 'No transaction');
+      return await extra.api.getTransaction(transactionId);
+    } catch (error) {
+      return rejectWithValue(toApiErrorPayload(error));
+    }
+  },
+);
