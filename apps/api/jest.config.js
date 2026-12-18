@@ -7,9 +7,11 @@ module.exports = {
   moduleFileExtensions: ['ts', 'js', 'json'],
   collectCoverageFrom: [
     '**/*.ts',
-    // Bootstrap and wiring only (allowed by the project rules): no logic lives here.
+    // Solo arranque y wiring (exclusiones permitidas por las reglas del proyecto): aquí no hay lógica.
     '!main.ts',
     '!lambda.ts',
+    // Entry points de scripts (solo wiring); su lógica se testea en infrastructure.
+    '!scripts/**',
     '!**/*.module.ts',
     '!**/index.ts',
     '!**/*.d.ts',

@@ -28,8 +28,8 @@ export default tseslint.config(
     files: ['apps/api/**/*.ts', 'infra/**/*.ts'],
     languageOptions: { globals: { ...globals.node } },
     rules: {
-      // Nest resolves constructor dependencies through emitted type metadata,
-      // so injected classes must be imported as values, not as types.
+      // Nest resuelve las dependencias del constructor con la metadata de tipos emitida,
+      // por eso las clases inyectadas deben importarse como valores, no como tipos.
       '@typescript-eslint/consistent-type-imports': 'off',
     },
   },
