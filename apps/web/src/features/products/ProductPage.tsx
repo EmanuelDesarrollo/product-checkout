@@ -4,7 +4,8 @@ import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import { formatMoney } from '../../shared/format/money';
 import { ErrorState } from '../../shared/ui/ErrorState';
 import { CardDeliveryModal } from '../checkout/CardDeliveryModal';
-import { checkoutStarted } from '../checkout/checkout.slice';
+import { checkoutStarted, stepChanged } from '../checkout/checkout.slice';
+import { SummaryBackdrop } from '../checkout/SummaryBackdrop';
 import styles from './ProductPage.module.css';
 import {
   fetchProduct,
@@ -26,7 +27,16 @@ export function ProductPage() {
   const [quantity, setQuantity] = useState(1);
   const checkout = useAppSelector((state) => state.checkout);
   // El modal se muestra mientras el checkout de ESTE producto está en el paso de pago.
-  const paymentOpen = checkout.step === 'payment' && checkout.productId === productId;
+  const isThisCheckout = checkout.productId === productId;
+  const paymentOpen = isThisCheckout && checkout.step === 'payment';
+  const summaryOpen = isThisCheckout && checkout.step === 'summary' && checkout.cardToken !== null;
+
+  // Tras recargar en el resumen el token ya no existe (vive solo en memoria):
+  // se vuelve al formulario, que precarga cliente y entrega.
+  const tokenLost = isThisCheckout && checkout.step === 'summary' && checkout.cardToken === null;
+  useEffect(() => {
+    if (tokenLost) dispatch(stepChanged('payment'));
+  }, [dispatch, tokenLost]);
 
   // Siempre se pide fresco: al volver de un pago el stock debe verse actualizado.
   useEffect(() => {
@@ -77,8 +87,9 @@ export function ProductPage() {
           width={600}
           height={600}
           className={styles.image}
-          // Imagen principal de la pantalla: se carga de inmediato.
-          fetchPriority="high"
+          // Imagen principal de la pantalla: se carga de inmediato. React 18 no conoce la
+          // prop fetchPriority (llega en React 19), así que se pasa el atributo HTML tal cual.
+          {...{ fetchpriority: 'high' }}
         />
 
         <div className={styles.info}>
@@ -122,6 +133,7 @@ export function ProductPage() {
         </div>
       </div>
       {paymentOpen && <CardDeliveryModal />}
+      {summaryOpen && <SummaryBackdrop productName={product.name} />}
     </article>
   );
 }

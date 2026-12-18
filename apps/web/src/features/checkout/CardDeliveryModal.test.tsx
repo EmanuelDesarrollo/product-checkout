@@ -43,7 +43,12 @@ describe('CardDeliveryModal', () => {
   it('formats the card number and expiry and shows the brand logo', async () => {
     await openModal();
 
-    fill({ 'Número de la tarjeta': '4242424242424242', 'Vence (MM/AA)': '1229', CVC: '12a345' });
+    // Se escriben 20 dígitos: el campo se queda con 16.
+    fill({
+      'Número de la tarjeta': '42424242424242424242',
+      'Vence (MM/AA)': '1229',
+      CVC: '12a345',
+    });
 
     expect(screen.getByLabelText('Número de la tarjeta')).toHaveValue('4242 4242 4242 4242');
     expect(screen.getByLabelText('Vence (MM/AA)')).toHaveValue('12/29');
@@ -94,7 +99,8 @@ describe('CardDeliveryModal', () => {
       delivery: { addressLine: 'Calle 1 # 2-3', city: 'Bogotá', region: 'Cundinamarca' },
     });
     expect(JSON.stringify(store.getState())).not.toContain('4242 4242 4242 4242');
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Pago y entrega' })).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Resumen de tu compra' })).toBeInTheDocument();
   });
 
   it('disables the button while the card is being validated', async () => {

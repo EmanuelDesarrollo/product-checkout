@@ -4,7 +4,7 @@ import {
   initialCheckoutState,
   PERSISTED_CHECKOUT_FIELDS,
 } from '../features/checkout/checkout.slice';
-import { localStorageAdapter, makeStore } from './store';
+import { localStorageAdapter, makeStore, reconcileWhitelisted } from './store';
 import type { CheckoutApi } from '../shared/api/checkout-api';
 
 const PERSIST_KEY = 'persist:checkout';
@@ -70,6 +70,22 @@ describe('store', () => {
       productId: 'p-9',
       quantity: 3,
       cardToken: null,
+    });
+  });
+
+  describe('reconcileWhitelisted', () => {
+    const original = initialCheckoutState;
+
+    it('keeps the reduced state when nothing was stored', () => {
+      expect(reconcileWhitelisted(undefined, original, original)).toBe(original);
+    });
+
+    it('does not overwrite a field the reducer changed before rehydrating', () => {
+      const reduced = { ...original, quantity: 5 };
+
+      const result = reconcileWhitelisted({ quantity: 2, productId: 'p-1' }, original, reduced);
+
+      expect(result).toMatchObject({ quantity: 5, productId: 'p-1' });
     });
   });
 

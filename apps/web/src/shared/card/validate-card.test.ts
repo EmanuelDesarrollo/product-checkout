@@ -18,8 +18,10 @@ describe('validateCardNumber', () => {
     expect(validateCardNumber('')).toBe('Ingresa el número de la tarjeta');
   });
 
-  it.each(['4242', '4242424242424241', '12345678901234567890'])('rejects %s', (value) =>
-    expect(validateCardNumber(value)).toBe('El número de la tarjeta no es válido'),
+  // 4222222222222 es un VISA de 13 dígitos con Luhn correcto: no lo aceptamos.
+  it.each(['4242', '4242424242424241', '4222222222222', '42424242424242424242'])(
+    'rejects %s',
+    (value) => expect(validateCardNumber(value)).toBe('El número de la tarjeta no es válido'),
   );
 
   it('rejects brands other than VISA and Mastercard', () => {

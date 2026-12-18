@@ -20,15 +20,35 @@ interface TokenResponse {
   data: { id: string };
 }
 
+export interface PaymentProviderConfig {
+  baseUrl: string;
+  publicKey: string;
+}
+
+/**
+ * La config es válida si la URL es absoluta (http/https) y hay llave pública. Con un
+ * placeholder del .env.example (p. ej. "<...>") el navegador resolvería la URL como una
+ * ruta relativa a la página y la petición iría a nuestro propio sitio.
+ */
+export const isPaymentProviderConfigured = ({ baseUrl, publicKey }: PaymentProviderConfig) =>
+  /^https?:\/\/[^\s<>]+$/.test(baseUrl) && /^[^\s<>]+$/.test(publicKey);
+
 /**
  * Tokeniza la tarjeta directamente con el proveedor usando la llave PÚBLICA.
  * Así el número, el CVC y el vencimiento nunca pasan por nuestro backend.
  */
 export const createPaymentProviderApi = (
   http: HttpClient,
-  publicKey: string,
+  config: PaymentProviderConfig,
 ): PaymentProviderApi => ({
   async tokenizeCard(card) {
+    if (!isPaymentProviderConfigured(config)) {
+      throw new ApiError(
+        0,
+        'PAYMENT_PROVIDER_NOT_CONFIGURED',
+        'Payment provider is not configured',
+      );
+    }
     const digits = onlyDigits(card.number);
     const expiry = parseExpiry(card.expiry);
     const brand = detectBrand(digits);
@@ -39,7 +59,7 @@ export const createPaymentProviderApi = (
     try {
       response = await http<TokenResponse>('/tokens/cards', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${publicKey}` },
+        headers: { Authorization: `Bearer ${config.publicKey}` },
         body: {
           number: digits,
           cvc: card.cvc,
@@ -66,5 +86,5 @@ export const createPaymentProviderApi = (
 /** Instancia por defecto con la URL y la llave pública del proveedor. */
 export const paymentProviderApi = createPaymentProviderApi(
   createHttpClient(env.paymentProviderBaseUrl),
-  env.paymentProviderPublicKey,
+  { baseUrl: env.paymentProviderBaseUrl, publicKey: env.paymentProviderPublicKey },
 );
