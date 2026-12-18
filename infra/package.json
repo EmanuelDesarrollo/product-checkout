@@ -2,14 +2,14 @@
   "name": "infra",
   "version": "0.1.0",
   "private": true,
-  "description": "AWS CDK app: DataStack (DynamoDB), ApiStack (Lambda + HTTP API) y luego WebStack.",
+  "description": "AWS CDK app: DataStack (DynamoDB), ApiStack (Lambda + HTTP API) y WebStack (S3 + CloudFront).",
   "scripts": {
     "cdk": "cdk",
     "test": "jest",
     "typecheck": "tsc -p tsconfig.json",
-    "synth": "yarn workspace api build && cdk synth --profile checkout",
-    "diff": "yarn workspace api build && cdk diff --all --profile checkout",
-    "deploy": "yarn workspace api build && cdk deploy --all --profile checkout"
+    "synth": "scripts/cdk.sh synth --quiet",
+    "diff": "scripts/cdk.sh diff --all",
+    "deploy": "scripts/cdk.sh deploy --all"
   },
   "dependencies": {
     "aws-cdk-lib": "^2.279.0",

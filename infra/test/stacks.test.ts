@@ -3,6 +3,7 @@ import { Match, Template } from 'aws-cdk-lib/assertions';
 import * as path from 'node:path';
 import { ApiStack, THROTTLING } from '../lib/api-stack';
 import { DataStack } from '../lib/data-stack';
+import { contentSecurityPolicy, WebStack } from '../lib/web-stack';
 
 const env = { account: '123456789012', region: 'us-east-2' };
 
@@ -16,7 +17,16 @@ const synth = () => {
     lambdaEntry: path.join(__dirname, 'fixtures/handler.js'),
     corsAllowedOrigins: ['http://localhost:5173', 'https://shop.test'],
   });
-  return { data: Template.fromStack(data), api: Template.fromStack(api) };
+  const web = new WebStack(app, 'Web', {
+    env,
+    webAssetsPath: path.join(__dirname, 'fixtures/web'),
+    connectSources: ['https://api.test', 'https://payment-provider.test'],
+  });
+  return {
+    data: Template.fromStack(data),
+    api: Template.fromStack(api),
+    web: Template.fromStack(web),
+  };
 };
 
 describe('DataStack', () => {
@@ -130,5 +140,101 @@ describe('ApiStack', () => {
   it('outputs the API and Swagger URLs', () => {
     api.hasOutput('ApiUrl', {});
     api.hasOutput('SwaggerUrl', {});
+  });
+});
+
+describe('WebStack', () => {
+  const { web } = synth();
+
+  it('keeps the bucket private, encrypted and HTTPS only', () => {
+    web.hasResourceProperties('AWS::S3::Bucket', {
+      PublicAccessBlockConfiguration: {
+        BlockPublicAcls: true,
+        BlockPublicPolicy: true,
+        IgnorePublicAcls: true,
+        RestrictPublicBuckets: true,
+      },
+      BucketEncryption: Match.objectLike({}),
+    });
+    web.hasResourceProperties('AWS::S3::BucketPolicy', {
+      PolicyDocument: {
+        Statement: Match.arrayWith([
+          Match.objectLike({
+            Effect: 'Deny',
+            Condition: { Bool: { 'aws:SecureTransport': 'false' } },
+          }),
+        ]),
+      },
+    });
+  });
+
+  it('serves the bucket only through CloudFront with origin access control', () => {
+    web.resourceCountIs('AWS::CloudFront::OriginAccessControl', 1);
+    web.hasResourceProperties('AWS::CloudFront::Distribution', {
+      DistributionConfig: Match.objectLike({
+        DefaultRootObject: 'index.html',
+        DefaultCacheBehavior: Match.objectLike({ ViewerProtocolPolicy: 'redirect-to-https' }),
+      }),
+    });
+  });
+
+  it('answers SPA routes with index.html', () => {
+    web.hasResourceProperties('AWS::CloudFront::Distribution', {
+      DistributionConfig: Match.objectLike({
+        CustomErrorResponses: [403, 404].map((code) => ({
+          ErrorCode: code,
+          ResponseCode: 200,
+          ResponsePagePath: '/index.html',
+          ErrorCachingMinTTL: 0,
+        })),
+      }),
+    });
+  });
+
+  it('sends the security headers on every response', () => {
+    web.hasResourceProperties('AWS::CloudFront::ResponseHeadersPolicy', {
+      ResponseHeadersPolicyConfig: Match.objectLike({
+        SecurityHeadersConfig: Match.objectLike({
+          StrictTransportSecurity: Match.objectLike({
+            AccessControlMaxAgeSec: 63_072_000,
+            IncludeSubdomains: true,
+            Preload: true,
+          }),
+          ContentTypeOptions: { Override: true },
+          FrameOptions: { FrameOption: 'DENY', Override: true },
+          ReferrerPolicy: { ReferrerPolicy: 'strict-origin-when-cross-origin', Override: true },
+          ContentSecurityPolicy: {
+            ContentSecurityPolicy: contentSecurityPolicy([
+              'https://api.test',
+              'https://payment-provider.test',
+            ]),
+            Override: true,
+          },
+        }),
+        CustomHeadersConfig: {
+          Items: Match.arrayWith([Match.objectLike({ Header: 'Permissions-Policy' })]),
+        },
+      }),
+    });
+  });
+
+  it('caches hashed assets for a year and never caches index.html', () => {
+    const deployments = JSON.stringify(web.findResources('Custom::CDKBucketDeployment'));
+    expect(deployments).toContain('public, max-age=31536000, immutable');
+    expect(deployments).toContain('no-cache');
+  });
+
+  it('outputs the CloudFront URL', () => {
+    web.hasOutput('WebUrl', {});
+  });
+});
+
+describe('contentSecurityPolicy', () => {
+  it('allows fetch only to itself and the given origins', () => {
+    const csp = contentSecurityPolicy(['https://api.test']);
+    expect(csp).toContain("connect-src 'self' https://api.test");
+    expect(csp).toContain("default-src 'self'");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).not.toContain('unsafe-inline');
   });
 });
